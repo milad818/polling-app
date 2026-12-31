@@ -9,11 +9,11 @@ import {
   Input,
 } from '@angular/core';
 import { PollService } from '../../services/poll.service';
-import { SavedPollService } from '../../services/saved-poll.service';
 import { Poll } from '../../models/poll.model';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-poll',
@@ -38,13 +38,20 @@ export class PollComponent implements OnInit, OnChanges {
   @Input() showCreate = false;
 
   searchQuery = '';
+  pollsLoading = false;
+  pollsError = '';
+  savedPollIds = new Set<number>();
+  savingPollIds = new Set<number>();
+  savedPollsLoading = false;
+  savedPollsError = '';
+  saveError = '';
 
   get filteredPolls(): Poll[] {
     let result = this.polls;
     if (this.view === 'mine') {
       result = result.filter((p) => this.isOwnPoll(p));
     } else if (this.view === 'saved') {
-      result = result.filter((p) => this.savedPollService.isSaved(p.id));
+      result = result.filter((p) => this.isSaved(p.id));
     }
     const q = this.searchQuery.trim().toLowerCase();
     if (q) {
@@ -63,13 +70,13 @@ export class PollComponent implements OnInit, OnChanges {
   userVotes: Record<number, number> = {};
 
   private pollService = inject(PollService);
-  private savedPollService = inject(SavedPollService);
   private cdr = inject(ChangeDetectorRef);
   private authService = inject(AuthService);
 
   // Use ngOnInit for initialization logic
   ngOnInit(): void {
     this.loadPolls();
+    this.loadSavedPolls();
   }
 
   // Reset search whenever the parent switches the view
@@ -108,24 +115,72 @@ export class PollComponent implements OnInit, OnChanges {
   }
 
   isSaved(pollId: number): boolean {
-    return this.savedPollService.isSaved(pollId);
+    return this.savedPollIds.has(pollId);
+  }
+
+  loadSavedPolls(): void {
+    this.savedPollsLoading = true;
+    this.savedPollsError = '';
+    this.pollService.getSavedPolls().subscribe({
+      next: (polls) => {
+        this.savedPollIds = new Set(polls.map((poll) => poll.id));
+        this.savedPollsLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.savedPollsLoading = false;
+        this.savedPollsError = 'Could not load saved polls.';
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   toggleSave(event: Event, pollId: number): void {
     event.stopPropagation();
-    this.savedPollService.toggle(pollId);
-    this.cdr.detectChanges();
+    if (this.savedPollsLoading || this.savedPollsError || this.savingPollIds.has(pollId)) return;
+
+    const wasSaved = this.isSaved(pollId);
+    this.savingPollIds.add(pollId);
+    this.saveError = '';
+    const request = wasSaved
+      ? this.pollService.unsavePoll(pollId)
+      : this.pollService.savePoll(pollId);
+    request
+      .pipe(
+        finalize(() => {
+          this.savingPollIds.delete(pollId);
+          this.cdr.detectChanges();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          if (wasSaved) {
+            this.savedPollIds.delete(pollId);
+          } else {
+            this.savedPollIds.add(pollId);
+          }
+        },
+        error: () => {
+          this.saveError = 'Could not update the saved poll. Please try again.';
+        },
+      });
   }
 
   // Fetch data from the database
   loadPolls() {
+    this.pollsLoading = true;
+    this.pollsError = '';
     this.pollService.getPolls().subscribe({
       next: (data) => {
         this.polls = [...data];
+        this.pollsLoading = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Error fetching polls:', err);
+        this.pollsLoading = false;
+        this.pollsError = 'Could not load polls.';
+        this.cdr.detectChanges();
       },
     });
   }
@@ -193,9 +248,11 @@ export class PollComponent implements OnInit, OnChanges {
   // Confirm deletion
   confirmDelete() {
     if (this.pollToDelete !== null) {
-      this.pollService.deletePoll(this.pollToDelete).subscribe({
+      const pollId = this.pollToDelete;
+      this.pollService.deletePoll(pollId).subscribe({
         next: () => {
-          this.polls = this.polls.filter((p) => p.id !== this.pollToDelete);
+          this.polls = this.polls.filter((p) => p.id !== pollId);
+          this.savedPollIds.delete(pollId);
           console.log('Poll deleted successfully');
           this.cancelDelete();
         },

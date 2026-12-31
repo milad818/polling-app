@@ -78,6 +78,22 @@
   }
   <h4 class="app-instruction">Available polls:</h4>
 
+  @if (pollsError) {
+    <div class="error-message" role="alert">
+      {{ pollsError }}
+      <button type="button" (click)="loadPolls()">Retry</button>
+    </div>
+  }
+  @if (savedPollsError) {
+    <div class="error-message" role="alert">
+      {{ savedPollsError }}
+      <button type="button" (click)="loadSavedPolls()">Retry</button>
+    </div>
+  }
+  @if (saveError) {
+    <div class="error-message" role="alert">{{ saveError }}</div>
+  }
+
   <!-- Search bar (hidden for Saved Polls which has its own empty state) -->
   @if (view !== 'saved') {
     <div class="search-bar-wrapper">
@@ -99,7 +115,14 @@
   }
 
   <!-- Saved Polls empty-state -->
-  @if (view === 'saved' && filteredPolls.length === 0) {
+  @if (
+    view === 'saved' &&
+    !pollsLoading &&
+    !pollsError &&
+    !savedPollsLoading &&
+    !savedPollsError &&
+    filteredPolls.length === 0
+  ) {
     <div class="empty-state">
       <i class="fas fa-bookmark empty-state-icon"></i>
       <p class="empty-state-title">No saved polls yet</p>
@@ -159,6 +182,8 @@
             class="save-poll-btn"
             type="button"
             [class.saved]="isSaved(poll.id)"
+            [disabled]="savedPollsLoading || !!savedPollsError || savingPollIds.has(poll.id)"
+            [attr.aria-pressed]="isSaved(poll.id)"
             (click)="toggleSave($event, poll.id)"
             [title]="isSaved(poll.id) ? 'Remove from saved' : 'Save poll'"
           >

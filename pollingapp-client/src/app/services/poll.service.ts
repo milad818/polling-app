@@ -29,15 +29,15 @@ export class PollService {
     return this.http.delete<void>(`${this.baseUrl}/${pollId}`);
   }
 
-  // Save/unsave — handled client-side via SavedPollService until backend is ready.
-  // TODO (backend): POST /api/polls/{id}/save  and  DELETE /api/polls/{id}/save
+  getSavedPolls(): Observable<Poll[]> {
+    return this.http.get<Poll[]>(`${this.baseUrl}/saved`);
+  }
 
-  /**
-   * Returns polls that the authenticated user has saved.
-   * TODO (backend): replace with GET /api/polls/saved
-   * and remove the SavedPollService.snapshot filter in PollComponent.
-   */
-  getSavedPolls(_savedIds: Set<number>, allPolls: Poll[]): Poll[] {
-    return allPolls.filter((p) => _savedIds.has(p.id));
+  savePoll(pollId: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${pollId}/save`, null);
+  }
+
+  unsavePoll(pollId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${pollId}/save`);
   }
 }
