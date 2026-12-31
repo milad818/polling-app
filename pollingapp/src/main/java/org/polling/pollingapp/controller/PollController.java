@@ -57,6 +57,23 @@ public class PollController {
 		return pollService.getPollsByOwner(currentUser.getId()).stream().map(PollResponse::from).toList();
 	}
 
+	@GetMapping("/saved")
+	public List<PollResponse> getSavedPolls(@AuthenticationPrincipal User currentUser) {
+		return pollService.getSavedPolls(currentUser).stream().map(PollResponse::from).toList();
+	}
+
+	@PostMapping("/{id}/save")
+	public ResponseEntity<Void> savePoll(@PathVariable Long id, @AuthenticationPrincipal User currentUser) {
+		pollService.savePollForUser(id, currentUser);
+		return ResponseEntity.noContent().build();
+	}
+
+	@DeleteMapping("/{id}/save")
+	public ResponseEntity<Void> unsavePoll(@PathVariable Long id, @AuthenticationPrincipal User currentUser) {
+		pollService.unsavePollForUser(id, currentUser);
+		return ResponseEntity.noContent().build();
+	}
+
 	// Update a poll - only the owner can update their poll
 	@PutMapping("/{id}")
 	public ResponseEntity<PollResponse> updatePoll(@PathVariable Long id, @RequestBody Poll poll,
