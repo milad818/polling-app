@@ -2,9 +2,11 @@ package org.polling.pollingapp.services;
 
 import org.polling.pollingapp.model.OptionVote;
 import org.polling.pollingapp.model.Poll;
+import org.polling.pollingapp.model.SavedPoll;
 import org.polling.pollingapp.model.User;
 import org.polling.pollingapp.model.VoteRecord;
 import org.polling.pollingapp.repositories.PollRepository;
+import org.polling.pollingapp.repositories.SavedPollRepository;
 import org.polling.pollingapp.repositories.VoteRecordRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +21,13 @@ public class PollService {
 
 	private final PollRepository pollRepository;
 	private final VoteRecordRepository voteRecordRepository;
+	private final SavedPollRepository savedPollRepository;
 
-	public PollService(PollRepository pollRepository, VoteRecordRepository voteRecordRepository) {
+	public PollService(PollRepository pollRepository, VoteRecordRepository voteRecordRepository,
+			SavedPollRepository savedPollRepository) {
 		this.pollRepository = pollRepository;
 		this.voteRecordRepository = voteRecordRepository;
+		this.savedPollRepository = savedPollRepository;
 	}
 
 	// Save a poll and assign it to the authenticated owner
@@ -42,6 +47,28 @@ public class PollService {
 	// Get all polls created by a specific user
 	public List<Poll> getPollsByOwner(Long ownerId) {
 		return pollRepository.findByOwnerId(ownerId);
+	}
+
+	@Transactional
+	public void savePollForUser(Long pollId, User user) {
+		if (savedPollRepository.existsByUserIdAndPollId(user.getId(), pollId)) {
+			return;
+		}
+
+		Poll poll = getPollById(pollId).orElseThrow(() -> new RuntimeException("Poll not found!"));
+		SavedPoll savedPoll = new SavedPoll();
+		savedPoll.setUser(user);
+		savedPoll.setPoll(poll);
+		savedPollRepository.save(savedPoll);
+	}
+
+	@Transactional
+	public void unsavePollForUser(Long pollId, User user) {
+		savedPollRepository.deleteByUserIdAndPollId(user.getId(), pollId);
+	}
+
+	public List<Poll> getSavedPolls(User user) {
+		return pollRepository.findSavedPollsByUserId(user.getId());
 	}
 
 	// Update a poll only if the authenticated user is the owner
@@ -118,6 +145,7 @@ public class PollService {
 
 		// Delete all votes cast on this poll before deleting the poll itself
 		voteRecordRepository.deleteByPollId(id);
+		savedPollRepository.deleteByPollId(id);
 		pollRepository.deleteById(id);
 	}
 }

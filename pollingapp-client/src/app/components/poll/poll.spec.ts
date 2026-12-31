@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { PollComponent } from './poll';
 import { PollService } from '../../services/poll.service';
@@ -14,7 +14,7 @@ const mockPolls: Poll[] = [
       { optText: 'Red', voteCount: 3 },
       { optText: 'Blue', voteCount: 7 },
     ],
-    owner: { id: 10, username: 'alice', email: 'alice@example.com' },
+    owner: { id: 10, username: 'alice' },
     createdAt: '2026-01-15T10:00:00',
   },
   {
@@ -35,6 +35,9 @@ describe('PollComponent', () => {
     createPoll: ReturnType<typeof vi.fn>;
     doVote: ReturnType<typeof vi.fn>;
     deletePoll: ReturnType<typeof vi.fn>;
+    getSavedPolls: ReturnType<typeof vi.fn>;
+    savePoll: ReturnType<typeof vi.fn>;
+    unsavePoll: ReturnType<typeof vi.fn>;
   };
   let authServiceMock: { getUserId: ReturnType<typeof vi.fn> };
 
@@ -44,6 +47,9 @@ describe('PollComponent', () => {
       createPoll: vi.fn(),
       doVote: vi.fn(),
       deletePoll: vi.fn(),
+      getSavedPolls: vi.fn().mockReturnValue(of([])),
+      savePoll: vi.fn().mockReturnValue(of(undefined)),
+      unsavePoll: vi.fn().mockReturnValue(of(undefined)),
     };
     authServiceMock = {
       getUserId: vi.fn().mockReturnValue(null),
@@ -69,6 +75,57 @@ describe('PollComponent', () => {
   it('loads polls on init', () => {
     expect(pollServiceMock.getPolls).toHaveBeenCalledTimes(1);
     expect(component.polls.length).toBe(2);
+  });
+
+  it('loads saved poll IDs from the backend', () => {
+    pollServiceMock.getSavedPolls.mockReturnValue(of([mockPolls[0]]));
+    component.loadSavedPolls();
+    expect(component.isSaved(1)).toBe(true);
+    expect(component.isSaved(2)).toBe(false);
+  });
+
+  it('saves and unsaves a poll through the backend', () => {
+    component.toggleSave(new Event('click'), 1);
+    expect(pollServiceMock.savePoll).toHaveBeenCalledWith(1);
+    expect(component.isSaved(1)).toBe(true);
+
+    component.toggleSave(new Event('click'), 1);
+    expect(pollServiceMock.unsavePoll).toHaveBeenCalledWith(1);
+    expect(component.isSaved(1)).toBe(false);
+  });
+
+  it('does not change saved state when the request fails', () => {
+    pollServiceMock.savePoll.mockReturnValue(throwError(() => new Error('server error')));
+    component.toggleSave(new Event('click'), 1);
+    expect(component.isSaved(1)).toBe(false);
+    expect(component.saveError).toContain('Could not update');
+  });
+
+  it('does not change bookmarks when loading saved polls fails', () => {
+    pollServiceMock.getSavedPolls.mockReturnValue(throwError(() => new Error('server error')));
+    component.loadSavedPolls();
+    component.toggleSave(new Event('click'), 1);
+    expect(component.savedPollsError).toContain('Could not load');
+    expect(pollServiceMock.savePoll).not.toHaveBeenCalled();
+  });
+
+  it('prevents duplicate bookmark requests while one is pending', () => {
+    const response = new Subject<void>();
+    pollServiceMock.savePoll.mockReturnValue(response);
+    component.toggleSave(new Event('click'), 1);
+    component.toggleSave(new Event('click'), 1);
+    expect(pollServiceMock.savePoll).toHaveBeenCalledTimes(1);
+    expect(component.isSaved(1)).toBe(false);
+    response.next();
+    response.complete();
+    expect(component.isSaved(1)).toBe(true);
+  });
+
+  it('shows an error when the poll list cannot be loaded', () => {
+    pollServiceMock.getPolls.mockReturnValue(throwError(() => new Error('server error')));
+    component.loadPolls();
+    expect(component.pollsError).toContain('Could not load');
+    expect(component.pollsLoading).toBe(false);
   });
 
   // ── getTotalVotes() ───────────────────────────────────────
@@ -203,6 +260,19 @@ describe('PollComponent', () => {
 
   // ── confirmDelete() ───────────────────────────────────────
   describe('confirmDelete()', () => {
+    it('cleans up the deleted poll and saved state even if the dialog closes before the response', () => {
+      const response = new Subject<void>();
+      pollServiceMock.deletePoll.mockReturnValue(response);
+      component.savedPollIds.add(1);
+      component.pollToDelete = 1;
+      component.confirmDelete();
+      component.cancelDelete();
+      response.next();
+      response.complete();
+      expect(component.polls.find((poll) => poll.id === 1)).toBeUndefined();
+      expect(component.isSaved(1)).toBe(false);
+    });
+
     it('removes the deleted poll from the list on success', () => {
       pollServiceMock.deletePoll.mockReturnValue(of(undefined));
       component.polls = [...mockPolls];

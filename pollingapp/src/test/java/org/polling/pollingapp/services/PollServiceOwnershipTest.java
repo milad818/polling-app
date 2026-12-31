@@ -10,6 +10,7 @@ import org.polling.pollingapp.model.OptionVote;
 import org.polling.pollingapp.model.Poll;
 import org.polling.pollingapp.model.User;
 import org.polling.pollingapp.repositories.PollRepository;
+import org.polling.pollingapp.repositories.SavedPollRepository;
 import org.polling.pollingapp.repositories.VoteRecordRepository;
 
 import java.util.ArrayList;
@@ -29,6 +30,9 @@ class PollServiceOwnershipTest {
 
 	@Mock
 	private VoteRecordRepository voteRecordRepository;
+
+	@Mock
+	private SavedPollRepository savedPollRepository;
 
 	@InjectMocks
 	private PollService pollService;
@@ -125,6 +129,7 @@ class PollServiceOwnershipTest {
 
 		pollService.deletePoll(1L, owner);
 
+		verify(savedPollRepository).deleteByPollId(1L);
 		verify(pollRepository).deleteById(1L);
 	}
 

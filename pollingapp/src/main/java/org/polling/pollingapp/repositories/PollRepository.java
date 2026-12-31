@@ -16,4 +16,9 @@ public interface PollRepository extends JpaRepository<Poll, Long> {
 	// its id!"
 	// Built-in queries don't need to be redeclared e.g., findById()
 	List<Poll> findByOwnerId(Long ownerId);
+
+	// @Query(...): Tells Spring Data JPA to run this custom query when the repository method below it is called,
+	// rather than generating a query automatically from the method name.
+	@Query("select savedPoll.poll from SavedPoll savedPoll where savedPoll.user.id = :userId order by savedPoll.savedAt desc")
+	List<Poll> findSavedPollsByUserId(@Param("userId") Long userId);
 }

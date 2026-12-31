@@ -45,13 +45,16 @@ public class SecurityConfig {
 						// Health checks (ALB)
 						.requestMatchers("/actuator/health", "/actuator/info").permitAll()
 						// Public endpoints - no authentication required
-						.requestMatchers("/api/auth/**").permitAll().requestMatchers(HttpMethod.GET, "/api/polls/**")
-						.permitAll().requestMatchers(HttpMethod.POST, "/api/polls/vote").authenticated()
+						.requestMatchers("/api/auth/**").permitAll()
 						// Protected endpoints - authentication required
+						.requestMatchers(HttpMethod.GET, "/api/polls/saved", "/api/polls/my").authenticated()
+						.requestMatchers(HttpMethod.POST, "/api/polls/vote").authenticated()
 						.requestMatchers(HttpMethod.POST, "/api/polls").authenticated()
 						.requestMatchers(HttpMethod.PUT, "/api/polls/**").authenticated()
 						.requestMatchers(HttpMethod.DELETE, "/api/polls/**").authenticated()
 						.requestMatchers("/api/users/**").authenticated()
+						// Public poll reads must follow the protected personal-poll rules
+						.requestMatchers(HttpMethod.GET, "/api/polls/**").permitAll()
 						// Everything else requires authentication
 						.anyRequest().authenticated())
 				// Add our JWT filter before the default Spring Security authentication filter
