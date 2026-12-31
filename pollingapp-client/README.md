@@ -2,15 +2,22 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 21.0.0.
 
+The application connects to the polling app's Spring Boot API. Users can create and vote on polls, save polls to their account, and manage their profile.
+
 ## Development server
 
 To start a local development server, run:
 
 ```bash
 ng serve
+OR
+npm install
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Use Node.js 20.19+, 22.12+, or 24+. Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+
+The frontend currently sends API requests to `http://localhost:8080`. Start the backend separately using the setup instructions in the root README. The backend allows `http://localhost:4200` by default; configure `CORS_ALLOWED_ORIGINS` when using a different frontend origin.
 
 ## Code scaffolding
 
@@ -38,10 +45,18 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ## Running unit tests
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+To execute unit tests with [Vitest](https://vitest.dev/), use the following command:
+
+```bash
+npm test -- --watch=false
+```
+
+Run the frontend lint, type, formatting, and test checks with:
 
 ```bash
 ng test
+OR
+npm run validate
 ```
 
 ## Running end-to-end tests
