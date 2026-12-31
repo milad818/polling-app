@@ -11,6 +11,7 @@ import org.polling.pollingapp.model.Poll;
 import org.polling.pollingapp.model.User;
 import org.polling.pollingapp.model.VoteRecord;
 import org.polling.pollingapp.repositories.PollRepository;
+import org.polling.pollingapp.repositories.SavedPollRepository;
 import org.polling.pollingapp.repositories.VoteRecordRepository;
 
 import java.util.ArrayList;
@@ -30,6 +31,9 @@ class PollServiceVoteTrackingTest {
 
 	@Mock
 	private VoteRecordRepository voteRecordRepository;
+
+	@Mock
+	private SavedPollRepository savedPollRepository;
 
 	@InjectMocks
 	private PollService pollService;
