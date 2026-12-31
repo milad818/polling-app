@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { getHttpErrorMessage } from '../../services/http-error';
 
 @Component({
   selector: 'app-login',
@@ -31,16 +32,20 @@ export class LoginComponent {
     'React',
     'Vue.js',
     'Svelte',
+    'GenAI',
+    'Large Language Models',
     'Next.js',
     'Nuxt.js',
     'TypeScript',
     'JavaScript',
+    'Ollama',
     'HTML5',
     'CSS3',
     'Sass',
     'Tailwind',
     'Node.js',
     'Express',
+    "LLMs",
     'Spring Boot',
     'Django',
     'Flask',
@@ -54,6 +59,8 @@ export class LoginComponent {
     'PostgreSQL',
     'MongoDB',
     'MySQL',
+    'TensorFlow',
+    'WebSocket',
     'Redis',
     'Firebase',
     'Supabase',
@@ -68,24 +75,35 @@ export class LoginComponent {
     'GitHub',
     'CI/CD',
     'Jenkins',
+    'Hugging Face',
+    'LangChain',
     'Terraform',
     'Figma',
     'Sketch',
     'Adobe XD',
     'Material UI',
+    'Vector Databases',
+    'OpenAI',
     'Bootstrap',
     'Webpack',
     'Vite',
+    'RAG',
     'Babel',
     'ESLint',
+    'Embeddings',
     'Prettier',
     'Jest',
     'Cypress',
     'Selenium',
     'Playwright',
-    'WebSocket',
+    'Claude',
+    'Gemini',
+    'LlamaIndex',
+    'PyTorch',
     'gRPC',
     'Nginx',
+    'AI Agents',
+    'Prompt Engineering',
     'Apache',
     'Linux',
   ];
@@ -149,7 +167,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || err.error || 'Invalid email or password!';
+        this.errorMessage = getHttpErrorMessage(err, 'Invalid email or password!');
         this.cdr.detectChanges();
       },
     });
@@ -168,7 +186,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || err.error || 'Registration failed!';
+        this.errorMessage = getHttpErrorMessage(err, 'Registration failed!');
         this.cdr.detectChanges();
       },
     });

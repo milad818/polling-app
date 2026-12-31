@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectorRef, inject, HostListener } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { UserService, UserProfile, UpdateProfileRequest } from '../../services/user.service';
+import { getHttpErrorMessage } from '../../services/http-error';
 
 interface ProfileExtrasCache {
   firstName?: string;
@@ -126,7 +127,7 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error updating profile:', err);
-        this.editError = err.error?.message || err.error || 'Failed to save changes.';
+        this.editError = getHttpErrorMessage(err, 'Failed to save changes.');
         this.cdr.detectChanges();
       },
     });

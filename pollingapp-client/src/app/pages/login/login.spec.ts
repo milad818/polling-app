@@ -212,6 +212,16 @@ describe('LoginComponent', () => {
       component.onSignIn();
       expect(component.errorMessage).toBe('Invalid email or password!');
     });
+
+    it('shows a connection error instead of a ProgressEvent when the server is unreachable', () => {
+      authServiceMock.login.mockReturnValue(
+        throwError(() => ({ status: 0, error: new ProgressEvent('error') })),
+      );
+      component.signInEmail = 'test@example.com';
+      component.signInPassword = 'wrong';
+      component.onSignIn();
+      expect(component.errorMessage).toBe('Cannot connect to the server. Please try again.');
+    });
   });
 
   // ── onSignUp() ────────────────────────────────────────────

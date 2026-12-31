@@ -6,6 +6,7 @@ import { timeout, catchError, of } from 'rxjs';
 import { SidebarComponent } from '../../components/sidebar/sidebar';
 import { UserService, UserProfile, UpdateProfileRequest } from '../../services/user.service';
 import { AuthService } from '../../services/auth.service';
+import { getHttpErrorMessage } from '../../services/http-error';
 
 // Local cache of profile extras — persisted to localStorage so the form
 // populates immediately on next visit without waiting for the API response.
@@ -245,7 +246,7 @@ export class ProfilePageComponent implements OnInit {
         }, 3000);
       },
       error: (err) => {
-        this.saveError = err.error?.message || err.error || 'Failed to save changes.';
+        this.saveError = getHttpErrorMessage(err, 'Failed to save changes.');
         this.isSaving = false;
         this.cdr.detectChanges();
       },
